@@ -6,6 +6,7 @@ package main
 import (
 	"errors"
 	"fmt"
+	"regexp"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -136,7 +137,16 @@ func newPeerConnection(videoCodec, h265Fmtp string) (*webrtc.PeerConnection, err
 		return nil, err
 	}
 
-	api := webrtc.NewAPI(webrtc.WithMediaEngine(m), webrtc.WithInterceptorRegistry(i))
+	// Every local address becomes at least one ICE candidate, and each candidate
+	// is its own signaling message. With host networking, a machine running many
+	// containers can have over a hundred bridge addresses, none of them reachable
+	// by Ring, and Ring starts closing sessions with code 9, "Too many messages
+	// in the queue".
+	se := webrtc.SettingEngine{}
+	se.SetInterfaceFilter(usableICEInterface)
+
+	api := webrtc.NewAPI(webrtc.WithMediaEngine(m), webrtc.WithInterceptorRegistry(i),
+		webrtc.WithSettingEngine(se))
 
 	var servers []webrtc.ICEServer
 	for _, u := range ringICEServers {
@@ -144,6 +154,25 @@ func newPeerConnection(videoCodec, h265Fmtp string) (*webrtc.PeerConnection, err
 	}
 
 	return api.NewPeerConnection(webrtc.Configuration{ICEServers: servers})
+}
+
+// dockerBridge matches the names Docker gives user-defined networks. It is
+// deliberately narrower than "br-", since OpenWrt calls its LAN bridge br-lan.
+var dockerBridge = regexp.MustCompile(`^br-[0-9a-f]{12}$`)
+
+// usableICEInterface reports whether an interface could carry media to Ring.
+// Container and VM bridges cannot, whatever their addresses. Other bridges are
+// kept, since those are often the host's LAN connection.
+func usableICEInterface(name string) bool {
+	if dockerBridge.MatchString(name) {
+		return false
+	}
+	for _, prefix := range []string{"docker", "veth", "virbr", "incusbr", "lxdbr"} {
+		if strings.HasPrefix(name, prefix) {
+			return false
+		}
+	}
+	return true
 }
 
 type incoming struct {
