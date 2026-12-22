@@ -35,6 +35,9 @@ type body struct {
 	Ice        string `json:"ice"`
 	MLineIndex uint16 `json:"mlineindex"`
 	Text       string `json:"text"`
+
+	// Reason accompanies a close sent by Ring.
+	Reason *closeReason `json:"reason"`
 }
 
 type signaling struct {
@@ -207,7 +210,11 @@ func (s *signaling) readLoop() {
 				s.lg.Printf("notification: %s", b.Text)
 			}
 		case "close":
-			s.lg.Printf("Ring closed the session")
+			if b.Reason != nil {
+				s.lg.Printf("Ring closed the session: code %d, %s", b.Reason.Code, b.Reason.Text)
+			} else {
+				s.lg.Printf("Ring closed the session")
+			}
 			return
 		default:
 			s.lg.Printf("unhandled signaling method: %s", m.Method)
