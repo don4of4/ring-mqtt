@@ -18,6 +18,8 @@ permissions:
 
 jobs:
   check-version:
+    # Forks must not publish images or releases when they sync main
+    if: github.repository == 'tsightler/ring-mqtt'
     runs-on: ubuntu-latest
     outputs:
       should_build: ${{ steps.check.outputs.should_build }}

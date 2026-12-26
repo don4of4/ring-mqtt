@@ -27,6 +27,11 @@
     "eslint": "^10.13.0",
     "globals": "^17.13.0"
   },
+  "overrides": {
+    "ffmpeg-for-homebridge": {
+      "tar": "^8.1.9"
+    }
+  },
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
     "start": "node ring-mqtt.js"
