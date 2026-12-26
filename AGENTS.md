@@ -21,8 +21,9 @@ usually ahead of upstream's latest release.
   out of ICE gathering. With host networking and many Docker networks, Ring otherwise
   closes sessions with code 9, "Too many messages in the queue". Every image needs this
   patch until upstream has its own fix.
-- `ringstream/go.mod`, `package.json`, `package-lock.json`: security updates for
-  `pion/dtls` and `ws`, and an override that moves `tar` to 8.x.
+- `Dockerfile`, `ringstream/go.mod`, `package.json`, `package-lock.json`: Go 1.27 (1.25
+  no longer gets security fixes), security updates for `pion/dtls`, `golang.org/x/net` and
+  `ws`, and an override that moves `tar` to 8.x.
 - `.github/workflows/release.yml`: runs only in the upstream repository. Without that
   condition, a push to this fork's `main` would publish an image and a release.
 - `.github/workflows/ci.yml`, `.github/smoke-test.sh`, `eslint.config.js` and this file.
@@ -32,7 +33,7 @@ usually ahead of upstream's latest release.
 CI runs all of these on pull requests and on `main`:
 
     npm ci --ignore-scripts && npx eslint . && npm audit --omit=dev
-    cd ringstream && go vet ./... && go test ./...
+    cd ringstream && go vet ./... && go test ./... && go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
     docker build -t ring-mqtt:test . && .github/smoke-test.sh ring-mqtt:test
 
 `npm test` is an upstream stub that always fails.

@@ -1,7 +1,7 @@
 # Build the Go stream helper, which terminates the Ring WebRTC session and feeds
 # RTP to ffmpeg. Cross compiled from the build host rather than emulated, since
 # building under QEMU for arm is extremely slow.
-FROM --platform=$BUILDPLATFORM golang:1.25-alpine AS gobuilder
+FROM --platform=$BUILDPLATFORM golang:1.27-alpine AS gobuilder
 ARG TARGETARCH
 WORKDIR /src
 COPY ringstream/go.mod ringstream/go.sum ./
